@@ -110,6 +110,7 @@ export function App() {
   const [picked, setPicked] = useState(address.picked);
   const [date, setDate] = useState(address.date);
   const [route, setRoute] = useState(address.picked?.route ?? 'BLR-DEL');
+  const [linkText, setLinkText] = useState(address.text);
   const [priority, setPriority] = useState('both');
   const [aircraftId, setAircraftId] = useState(address.picked ? AIRLINES[address.picked.number.slice(0, 2)].aircraft : 'A320');
   const [sky, setSky] = useState({ clouds: null, failed: false });
@@ -142,6 +143,7 @@ export function App() {
     setRoute(f.route);
     setAircraftId(AIRLINES[f.number.slice(0, 2)].aircraft);
     setPicked(f);
+    setLinkText(''); // a booking link opens its flight once, so "Change flight" stays on the finder
     window.scrollTo(0, 0);
     window.history.pushState(null, '', `/?f=${f.number}&r=${f.route}&d=${day}`);
   }, []);
@@ -167,7 +169,7 @@ export function App() {
       <SkyMap flight={flight} clock={clock} clouds={sky.clouds?.path} passes={rating?.passes} riding={Boolean(picked)} from={ends[0]} to={ends[1]} panelWidth={PANEL_WIDTH} />
       {picked
         ? <Ride {...{ picked, date, flight, rating, priority, setPriority, aircraftId, setAircraftId }} clouds={sky.clouds} cloudsFailed={sky.failed} onLeave={leave} />
-        : <Finder {...{ today, date, setDate, route, setRoute }} initialText={address.text} onPick={pick} />}
+        : <Finder {...{ today, date, setDate, route, setRoute }} initialText={linkText} onPick={pick} />}
     </div>
   );
 }
