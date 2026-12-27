@@ -3,5 +3,3 @@ dist
 .vercel
 .env*
 .DS_Store
-.claude
-CLAUDE.md
