@@ -29,8 +29,14 @@ function wingOutline(aircraft, row, side) {
   const root = 0.9;
   const reach = wing.span - halfWidth;
   const corner = (x, out) => toPane((x - eye) * away, out, -WING_DROP + out * WING_RISE);
-  const corners = [corner(wing.rootFront, root), corner(wing.tipFront, reach), corner(wing.tipBack, reach), corner(wing.rootBack, root)];
-  return corners.every(Boolean) ? corners.map((c) => c.map((n) => n.toFixed(1)).join(',')).join(' ') : '';
+  const chord = (f) => [corner(wing.rootFront + (wing.rootBack - wing.rootFront) * f, root), corner(wing.tipFront + (wing.tipBack - wing.tipFront) * f, reach)];
+  const [rootFront, tipFront] = chord(0);
+  const [rootBack, tipBack] = chord(1);
+  const lines = [chord(0.14), chord(0.72)];
+  if (![rootFront, tipFront, rootBack, tipBack, ...lines.flat()].every(Boolean)) return null;
+  const join = (points) => points.map((c) => c.map((n) => n.toFixed(1)).join(',')).join(' ');
+  const tall = toPane((wing.tipBack + 0.6 - eye) * away, reach + 0.4, -WING_DROP + reach * WING_RISE + 2.3);
+  return { surface: join([rootFront, tipFront, tipBack, rootBack]), slat: join(lines[0]), flap: join(lines[1]), tip: join([tipFront, tall, tipBack]) };
 }
 
 export function WindowView({ side, flight, clock, clouds, seat, aircraftId, best, status }) {
@@ -71,7 +77,7 @@ export function WindowView({ side, flight, clock, clouds, seat, aircraftId, best
       const spot = s.sun.up ? toPane(Math.sin(across) * Math.cos(height), Math.cos(across) * Math.cos(height), Math.sin(height)) : null;
       glow.current.style.opacity = spot ? 1 : 0;
       if (spot) { glow.current.style.left = `${spot[0]}%`; glow.current.style.top = `${spot[1]}%`; }
-      wash.current.style.opacity = s.sun.side === side ? s.sun.strength * 0.5 : 0;
+      wash.current.style.opacity = s.sun.side === side ? s.sun.strength * 0.75 : 0;
 
       const cover = cloudAt(cloudsNow.current, min);
       const below = Math.max(s.km > 2.4 ? cover.low : 0, s.km > 6 ? cover.mid * 0.9 : 0);
@@ -99,7 +105,10 @@ export function WindowView({ side, flight, clock, clouds, seat, aircraftId, best
           {wing && (
             <svg className="wing" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
               <defs><linearGradient id={shadeId} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f3f6f9" /><stop offset="1" stopColor="#a9b8c6" /></linearGradient></defs>
-              <polygon points={wing} fill={`url(#${shadeId})`} />
+              <polygon points={wing.surface} fill={`url(#${shadeId})`} />
+              <polyline points={wing.slat} />
+              <polyline points={wing.flap} />
+              <polygon className="wing-tip" points={wing.tip} />
             </svg>
           )}
           <div ref={glow} className="sun" />

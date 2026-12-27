@@ -16,7 +16,7 @@ export const createStyle = (exaggeration) => ({
   layers: [
     { id: 'base', type: 'background', paint: { 'background-color': '#16324a' } },
     { id: 'day', type: 'raster', source: 'day', paint: { 'raster-saturation': 0.02, 'raster-contrast': 0.06, 'raster-fade-duration': 150 } },
-    { id: 'night', type: 'raster', source: 'night', paint: { 'raster-opacity': 0, 'raster-contrast': 0.25 } },
+    { id: 'night', type: 'raster', source: 'night', paint: { 'raster-opacity': 0, 'raster-contrast': 0.1 } },
   ],
   terrain: { source: 'ground', exaggeration },
   sky: { 'sky-color': '#2468b2', 'horizon-color': '#bedcf0', 'fog-color': '#bedcf0', 'sky-horizon-blend': 0.7, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.75 },
@@ -30,8 +30,8 @@ export function createLighting(map) {
     shown = altitude;
     const light = daylight(altitude);
     const sky = skyColours(altitude);
-    map.setPaintProperty('day', 'raster-brightness-max', mix(0.22, 1, light));
-    map.setPaintProperty('night', 'raster-opacity', 0.94 * (1 - light));
+    map.setPaintProperty('day', 'raster-brightness-max', mix(0.3, 1, light));
+    map.setPaintProperty('night', 'raster-opacity', 0.8 * (1 - light));
     map.setSky({ 'sky-color': sky.top, 'horizon-color': sky.low, 'fog-color': sky.low, 'sky-horizon-blend': 0.7, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.75 });
   };
 }

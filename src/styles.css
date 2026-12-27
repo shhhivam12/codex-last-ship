@@ -20,7 +20,7 @@ a { color: inherit; }
 :focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 h1, h2, h3 { text-wrap: balance; }
 
-.skymap { position: fixed; inset: 0; background: #2468b2; }
+.skymap { position: fixed; inset: 0; overflow: hidden; background: #2468b2; }
 .riding .skymap { position: absolute; inset: 0 0 auto; height: calc(100svh - var(--timeline)); min-height: 560px; cursor: grab; touch-action: pan-y; }
 .riding .skymap:active { cursor: grabbing; }
 .app { position: relative; min-height: 100svh; }
@@ -80,12 +80,14 @@ summary { cursor: pointer; font-size: 16px; font-weight: 700; padding: 4px 0; }
 .deck { position: absolute; inset: 0 -260% -20%; background-size: 420px; transform: rotateX(74deg); transform-origin: 50% 0; height: 420%; opacity: 0; }
 .veil { position: absolute; inset: 0; background: #e8eef4; opacity: 0; }
 .wing { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wing polyline { fill: none; stroke: #7f92a3; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.wing-tip { fill: var(--blue); }
 .sun { position: absolute; width: 0; height: 0; transition: opacity 0.4s; }
 .sun::before { content: ''; position: absolute; width: 420px; height: 420px; left: -210px; top: -210px; background: radial-gradient(closest-side, #fff 0 7%, #fff3c4 11%, #ffd06a99 26%, #ffb21a3d 52%, transparent); }
-.wash { position: absolute; inset: 0; background: linear-gradient(#ffe2a0, #ffb21a66); mix-blend-mode: soft-light; opacity: 0; }
+.wash { position: absolute; inset: 0; background: linear-gradient(#fff1c9 0, #ffd67899 38%, #ffb21a26 80%); opacity: 0; }
 figcaption { display: flex; justify-content: center; gap: 8px; margin-top: 12px; font-size: 15px; text-shadow: 0 1px 8px #04182ccc; }
 
-.tag { padding: 4px 9px; border-radius: 7px; background: #fff; color: var(--ink); font-size: 13px; white-space: nowrap; opacity: 0 !important; transition: opacity 0.4s; pointer-events: none; }
+.tag { font-family: 'B612', system-ui, sans-serif; padding: 4px 9px; border-radius: 7px; background: #fff; color: var(--ink); font-size: 13px; white-space: nowrap; opacity: 0 !important; transition: opacity 0.4s; pointer-events: none; }
 .tag.near { opacity: 1 !important; }
 
 .timeline { position: relative; min-height: var(--timeline); display: grid; grid-template-columns: 56px 1fr; gap: 4px 20px; align-content: center; padding: 14px 36px; background: var(--paper); }
@@ -144,10 +146,11 @@ footer p { max-width: 110ch; }
 
 @media (max-width: 860px) {
   :root { --timeline: 208px; }
-  .finder { width: auto; margin-top: 34svh; min-height: 66svh; padding: 22px 20px 32px; gap: 16px; border-radius: 20px 20px 0 0; }
+  .app:not(.riding) .skymap { height: 40svh; inset: 0 0 auto; }
+  .finder { width: auto; margin-top: 36svh; min-height: 64svh; padding: 22px 20px 32px; gap: 16px; border-radius: 20px 20px 0 0; }
   .finder h1 { margin-top: 0; font-size: 34px; }
   .stage header { grid-template-columns: 1fr auto; padding: 14px 16px; row-gap: 8px; }
-  .which { grid-row: 2; grid-column: 1 / -1; font-size: 14px; }
+  .which { grid-row: 2; grid-column: 1 / -1; font-size: 13px; }
   .verdict { gap: 10px; }
   .priority button { padding: 10px 13px; }
   .portholes { inset: auto 14px 14px; }
