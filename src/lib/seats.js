@@ -42,7 +42,13 @@ export function wingBlocks(aircraft, row, relative, down) {
 
 const saturate = (sum) => 1 - Math.exp(-sum / 5);
 
-export function rateFlight({ flight, sights, clearness, aircraftId, priority }) {
+const NONE = new Set();
+
+// Green, amber and red on the seat map.
+export const tierOf = (seat) => (seat.taken ? 'taken' : seat.rank >= 0.62 ? 'great' : seat.rank >= 0.3 ? 'okay' : 'avoid');
+export const TIERS = { great: 'Great', okay: 'Okay', avoid: 'Avoid', taken: 'Taken' };
+
+export function rateFlight({ flight, sights, clearness, aircraftId, priority, taken = NONE }) {
   const aircraft = AIRCRAFT[aircraftId];
   const weights = PRIORITIES[priority];
   const passes = findPasses(flight.samples, sights, clearness);
@@ -63,7 +69,8 @@ export function rateFlight({ flight, sights, clearness, aircraftId, priority }) 
       const shade = 1 - (sun[side] / minutes) * SUN_BY_POSITION[position];
       const lean = position === 'window' ? 0.08 : 0;
       const score = weights.view * view + weights.shade * shade + weights.rest * rest + lean - nearGalley;
-      seats.push({ id: `${row}${column}`, row, column, side, position, zone, view, shade, score });
+      const id = `${row}${column}`;
+      seats.push({ id, taken: taken.has(id), row, column, side, position, zone, view, shade, score });
     }
   }
   const scores = seats.map((s) => s.score);
@@ -71,7 +78,8 @@ export function rateFlight({ flight, sights, clearness, aircraftId, priority }) 
   const high = Math.max(...scores);
   for (const s of seats) s.rank = high === low ? 1 : (s.score - low) / (high - low);
 
-  const pick = (test) => seats.filter(test).reduce((a, b) => (b.score > a.score + 1e-9 ? b : a), { score: -Infinity });
+  const free = seats.some((s) => !s.taken) ? seats.filter((s) => !s.taken) : seats;
+  const pick = (test) => free.filter(test).reduce((a, b) => (b.score > a.score + 1e-9 ? b : a), { score: -Infinity });
   const best = pick(() => true);
   const side = best.side;
   return {

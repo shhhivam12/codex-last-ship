@@ -10,6 +10,10 @@ This is a proof of concept for nonstop flights between Bengaluru, Delhi and Mumb
 - Link straight to a flight: `/?q=6E869 28 Dec`
 - Use the bookmark button on any airline page. It sends only flight numbers and a date.
 
+## Seat colours
+
+Green, amber and red rate each seat for your flight: view, sun and wing. They do not show live bookings, because airlines do not publish those. Use “Mark taken seats” to copy the taken ones from your airline’s map, and the pick moves to the best seat left.
+
 ## How a seat is chosen
 
 - **Path:** real flights on each route, recorded by the OpenSky Network on 27 December 2026.

@@ -33,6 +33,7 @@ export function createClock() {
       emit();
     },
     pause() { playing = false; cancelAnimationFrame(frame); emit(); },
+    nudge: emit,
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   };
   return clock;

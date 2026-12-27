@@ -29,7 +29,7 @@ function Scrubber({ flight, clock, onSeek }) {
   );
 }
 
-export function Timeline({ flight, clock, passes, from, to }) {
+export function Timeline({ flight, clock, passes, from, to, children }) {
   const minute = useMinute(clock);
   const playing = usePlaying(clock);
   const spans = useMemo(() => glareSpans(flight.samples), [flight]);
@@ -40,6 +40,7 @@ export function Timeline({ flight, clock, passes, from, to }) {
 
   return (
     <section className="timeline" aria-label="Flight timeline">
+      {children}
       <button type="button" className="play" onClick={() => (playing ? clock.pause() : clock.play())} aria-label={playing ? 'Pause the flight' : 'Play the flight'}>
         <svg viewBox="0 0 24 24" aria-hidden="true">{playing ? <path d="M7 5h3.5v14H7zM13.500 5H17v14h-3.500z" /> : <path d="M8 4.800v14.400L19.500 12z" />}</svg>
       </button>

@@ -1,7 +1,7 @@
 import { getPosition } from 'suncalc';
 import { bearing, clamp, depressionDeg, distanceKm, interpolate, mix, smoothstep, wrap180 } from './geo.js';
 
-const TAXI_MIN = 15;
+export const TAXI_MIN = 15;
 const GLARE = 0.3;
 const WINDOW_REACH = 0.55; // sine of the angle off the nose: the pane shows roughly 33° to 147°
 const FAR_SIGHT_KM = 300;

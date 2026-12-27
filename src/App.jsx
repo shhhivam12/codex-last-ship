@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Cabin } from './components/Cabin.jsx';
 import { Finder } from './components/Finder.jsx';
+import { Icon } from './components/Icons.jsx';
 import { Logo } from './components/Logo.jsx';
+import { SkyBodies } from './components/SkyBodies.jsx';
 import { SkyMap } from './components/SkyMap.jsx';
 import { Timeline } from './components/Timeline.jsx';
 import { WindowView } from './components/WindowView.jsx';
@@ -11,9 +13,11 @@ import { SIGHTS } from './data/sights.js';
 import tracks from './data/tracks.json';
 import { createClock, useMinute } from './lib/clock.js';
 import { fetchClouds } from './lib/clouds.js';
+import { lightPresets } from './lib/daytime.js';
 import { addDays, findFlight, isoDay } from './lib/find.js';
 import { createFlight } from './lib/flight.js';
-import { PRIORITIES, rateFlight, wingBlocks } from './lib/seats.js';
+import { PATHS, othersThan, reverse } from './lib/paths.js';
+import { PRIORITIES, TIERS, rateFlight, tierOf, wingBlocks } from './lib/seats.js';
 import { duration, longDate, reasons } from './lib/words.js';
 
 const RIDE_SECONDS = 110;
@@ -21,6 +25,8 @@ const PANEL_WIDTH = 460;
 const PLACES = { front: 'ahead of the wing', wing: 'over the wing', back: 'behind the wing' };
 const today = isoDay(new Date());
 const clock = createClock();
+const look = { orbit: 0 };
+const LIGHTS = { sunrise: 'Sunrise', midday: 'Midday', sunset: 'Sunset', night: 'Night' };
 
 const narrow = window.matchMedia('(max-width: 860px)');
 const useNarrow = () => useSyncExternalStore((fn) => { narrow.addEventListener('change', fn); return () => narrow.removeEventListener('change', fn); }, () => narrow.matches);
@@ -39,11 +45,24 @@ function windowStatus(state, side, light) {
   return state.sun.glare ? 'Direct sun' : 'Soft light';
 }
 
-function Ride({ picked, date, flight, rating, clouds, cloudsFailed, priority, setPriority, aircraftId, setAircraftId, onLeave }) {
+function TimeOfDay({ booked, presets, light, setLight }) {
+  const options = [['booked', booked, 'Your flight'], ...Object.entries(LIGHTS).map(([id, label]) => [id, presets[id], label])];
+  return (
+    <div className="lights" role="group" aria-label="See this route at another time of day">
+      {options.map(([id, time, label]) => (
+        <button key={id} type="button" aria-pressed={light === id} onClick={() => setLight(id)}><Icon name={id} />{label}<small>{time}</small></button>
+      ))}
+    </div>
+  );
+}
+
+function Ride({ picked, date, flight, rating, clouds, cloudsFailed, priority, setPriority, aircraftId, setAircraftId, presets, light, setLight, taken, setTaken, onLeave }) {
   const isNarrow = useNarrow();
   const minute = useMinute(clock);
   const [chosen, setChosen] = useState(null);
-  const selected = (chosen && rating.seats.find((s) => s.id === chosen)) || rating.best;
+  const [big, setBig] = useState(null);
+  const [marking, setMarking] = useState(false);
+  const selected = (chosen && !taken.has(chosen) && rating.seats.find((s) => s.id === chosen)) || rating.best;
   const state = useMemo(() => flight.at(minute), [flight, minute]);
   const [from, to] = picked.route.split('-').map((c) => AIRPORTS[c].city);
   const facts = useMemo(() => reasons({ flight, rating, clouds: clouds?.path, cloudsFailed }), [flight, rating, clouds, cloudsFailed]);
@@ -52,13 +71,22 @@ function Ride({ picked, date, flight, rating, clouds, cloudsFailed, priority, se
 
   useEffect(() => setChosen(null), [priority, aircraftId, flight]);
 
+  const press = (seat) => {
+    if (!marking) { if (!seat.taken) setChosen(seat.id); return; }
+    const next = new Set(taken);
+    if (!next.delete(seat.id)) next.add(seat.id);
+    setTaken(next);
+  };
+  const tier = tierOf(selected);
+
   return (
     <>
-      <div className="stage">
+      <div className={big ? 'stage zoomed' : 'stage'}>
+        <SkyBodies {...{ flight, clock, look }} />
         <header>
           <Logo onClick={onLeave} />
-          <p className="which"><b>{picked.number.replace(/^(..)/, '$1 ')}</b> {from} to {to}, {longDate(date)}, {picked.departs}</p>
-          <button type="button" className="change" onClick={onLeave}>Change flight</button>
+          <p className="which"><b>{picked.number.replace(/^(..)/, '$1 ')}</b> {from} to {to}, {longDate(date)}, {light === 'booked' ? picked.departs : `if it left at ${presets[light]}`}</p>
+          <button type="button" className="change" onClick={onLeave}>Change<span> flight</span></button>
         </header>
         <div className="verdict" aria-live="polite">
           <h1>Sit on the {rating.side}</h1>
@@ -68,25 +96,33 @@ function Ride({ picked, date, flight, rating, clouds, cloudsFailed, priority, se
         </div>
         <div className="portholes">
           {['left', 'right'].map((side) => (
-            <WindowView key={side} {...{ side, flight, clock, aircraftId }} clouds={clouds?.path} seat={seatFor(side)} best={rating.side === side} status={windowStatus(state, side, state.sun.altitude > -6)} />
+            <WindowView key={side} {...{ side, flight, clock, aircraftId }} clouds={clouds?.path} seat={seatFor(side)} best={rating.side === side} status={windowStatus(state, side, state.sun.altitude > -6)} big={big === side} onToggle={() => setBig(big === side ? null : side)} />
           ))}
         </div>
       </div>
-      <Timeline {...{ flight, clock, from, to }} passes={rating.passes} />
+      <Timeline {...{ flight, clock, from, to }} passes={rating.passes}><TimeOfDay booked={picked.departs} {...{ presets, light, setLight }} /></Timeline>
 
       <section className="seats">
         <div className="seats-head">
-          <h2>Seat {selected.id}</h2>
-          <p>{selected.side === 'left' ? 'Left' : 'Right'} {selected.position}, {PLACES[selected.zone]}. {rating.sun[selected.side] ? `${duration(rating.sun[selected.side])} of direct sun on this side` : 'No direct sun on this side'}{selected.position === 'window' && `, ${visible.length} of ${rating.passes.length} sights in view`}.</p>
+          <h2>Choose your seat</h2>
+          <div className="legend">
+            {Object.entries(TIERS).map(([id, label]) => <span key={id}><i className={id} />{label}</span>)}
+          </div>
+          <button type="button" className="mark" aria-pressed={marking} onClick={() => setMarking(!marking)}>{marking ? 'Done marking' : 'Mark taken seats'}</button>
+        </div>
+        {marking && <p className="hint">Airlines don’t share which seats are taken. Copy the taken seats from your airline’s map by tapping them here, and SkyWays picks the best one left.</p>}
+        <Cabin {...{ aircraftId, rating, selected }} upright={isNarrow} onSelect={press} />
+        <div className={`seat-card ${tier}`} aria-live="polite">
+          <b>{selected.id}</b>
+          <p><strong>{selected.id === rating.best.id ? 'Best seat for you' : `${TIERS[tier]} seat`}</strong><span>{selected.side === 'left' ? 'Left' : 'Right'} {selected.position}, {PLACES[selected.zone]}. {rating.sun[selected.side] ? `${duration(rating.sun[selected.side])} of sun` : 'No direct sun'}{selected.position === 'window' && `, ${visible.length} of ${rating.passes.length} sights`}.</span></p>
           <div className="picks">
-            {[['Front pick', rating.front], ['Back pick', rating.back]].map(([label, s]) => s.id && (
+            {[['Front', rating.front], ['Back', rating.back]].map(([label, s]) => s.id && (
               <button key={label} type="button" aria-pressed={selected.id === s.id} onClick={() => setChosen(s.id)}>{label} <b>{s.id}</b></button>
             ))}
+            <button type="button" className="look" onClick={() => { setBig(selected.side); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>See the view</button>
           </div>
         </div>
-        <Cabin {...{ aircraftId, rating, selected }} upright={isNarrow} onSelect={(s) => setChosen(s.id)} />
         <div className="cabin-foot">
-          <p className="scale"><i />Darker is better for you</p>
           <div className="plane-type" role="group" aria-label="Aircraft type">
             {Object.entries(AIRCRAFT).map(([id, a]) => <button key={id} type="button" aria-pressed={aircraftId === id} onClick={() => setAircraftId(id)}>{a.name}</button>)}
           </div>
@@ -113,32 +149,44 @@ export function App() {
   const [linkText, setLinkText] = useState(address.text);
   const [priority, setPriority] = useState('both');
   const [aircraftId, setAircraftId] = useState(address.picked ? AIRLINES[address.picked.number.slice(0, 2)].aircraft : 'A320');
+  const [light, setLight] = useState('booked');
+  const [taken, setTaken] = useState(() => new Set());
   const [sky, setSky] = useState({ clouds: null, failed: false });
 
-  const flight = useMemo(
-    () => createFlight({ track: tracks[picked?.route ?? route], date, departs: picked?.departs ?? '09:00' }),
-    [picked, route, date],
-  );
-  const ends = (picked?.route ?? route).split('-').map((c) => AIRPORTS[c]);
+  const current = picked?.route ?? route;
+  const presets = useMemo(() => lightPresets(PATHS[current], date), [current, date]);
+  const departs = light === 'booked' ? picked?.departs ?? '09:00' : presets[light];
+  const flight = useMemo(() => createFlight({ track: tracks[current], date, departs }), [current, date, departs]);
   const rating = useMemo(
-    () => picked && rateFlight({ flight, sights: SIGHTS, clearness: sky.clouds?.clearness, aircraftId, priority }),
-    [picked, flight, sky, aircraftId, priority],
+    () => picked && rateFlight({ flight, sights: SIGHTS, clearness: sky.clouds?.clearness, aircraftId, priority, taken }),
+    [picked, flight, sky, aircraftId, priority, taken],
   );
 
   useEffect(() => {
-    setSky({ clouds: null, failed: false });
     if (!picked) return undefined;
-    clock.load(flight.duration, RIDE_SECONDS);
+    clock.load(PATHS[picked.route].at(-1).min, RIDE_SECONDS);
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const start = setTimeout(() => !calm && clock.play(), 2800);
+    return () => { clearTimeout(start); clock.pause(); };
+  }, [picked]);
+
+  useEffect(() => {
+    if (!picked) return undefined;
     const stop = new AbortController();
     fetchClouds(flight, SIGHTS, stop.signal)
       .then((clouds) => setSky({ clouds, failed: false }))
       .catch((error) => { if (error.name !== 'AbortError') setSky({ clouds: null, failed: true }); });
-    return () => { clearTimeout(start); stop.abort(); clock.pause(); };
+    return () => stop.abort();
   }, [picked, flight]);
 
+  const reset = () => {
+    setSky({ clouds: null, failed: false });
+    setLight('booked');
+    setTaken(new Set());
+  };
+
   const pick = useCallback((f, day) => {
+    reset();
     setDate(day);
     setRoute(f.route);
     setAircraftId(AIRLINES[f.number.slice(0, 2)].aircraft);
@@ -148,6 +196,7 @@ export function App() {
     window.history.pushState(null, '', `/?f=${f.number}&r=${f.route}&d=${day}`);
   }, []);
   const leave = useCallback(() => {
+    reset();
     setPicked(null);
     window.scrollTo(0, 0);
     window.history.pushState(null, '', '/');
@@ -156,6 +205,7 @@ export function App() {
   useEffect(() => {
     const back = () => {
       const next = readAddress();
+      reset();
       setPicked(next.picked);
       setDate(next.date);
       if (next.picked) setRoute(next.picked.route);
@@ -166,9 +216,18 @@ export function App() {
 
   return (
     <div className={picked ? 'app riding' : 'app'}>
-      <SkyMap flight={flight} clock={clock} clouds={sky.clouds?.path} passes={rating?.passes} riding={Boolean(picked)} from={ends[0]} to={ends[1]} panelWidth={PANEL_WIDTH} />
+      <SkyMap
+        route={current}
+        {...{ flight, clock, look }}
+        rideKey={picked && `${picked.number} ${picked.route}`}
+        clouds={sky.clouds?.path}
+        passes={rating?.passes}
+        panelWidth={PANEL_WIDTH}
+        onRoute={(pair) => { if (othersThan(route).includes(pair)) setRoute(pair); }}
+        onCity={(code) => { const [from, to] = route.split('-'); setRoute(code === from || code === to ? reverse(route) : `${from}-${code}`); }}
+      />
       {picked
-        ? <Ride {...{ picked, date, flight, rating, priority, setPriority, aircraftId, setAircraftId }} clouds={sky.clouds} cloudsFailed={sky.failed} onLeave={leave} />
+        ? <Ride {...{ picked, date, flight, rating, priority, setPriority, aircraftId, setAircraftId, presets, light, setLight, taken, setTaken }} clouds={sky.clouds} cloudsFailed={sky.failed} onLeave={leave} />
         : <Finder {...{ today, date, setDate, route, setRoute }} initialText={linkText} onPick={pick} />}
     </div>
   );

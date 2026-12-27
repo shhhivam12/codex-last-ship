@@ -61,6 +61,7 @@ export function createSkyLayer() {
   plane.visible = false;
   scene.add(plane);
   let route = null;
+  let faint = null;
   let clouds = null;
   let renderer = null;
   let map = null;
@@ -93,10 +94,11 @@ export function createSkyLayer() {
       renderer.resetState();
       renderer.render(scene, camera);
     },
-    setRoute(points, riding) {
+    setRoutes(points, others, riding) {
       const look = riding ? RIDE_LOOK : MAP_LOOK;
       plane.scale.setScalar(look.plane);
       discard(route);
+      discard(faint);
       const middle = points[Math.floor(points.length / 2)];
       origin = MercatorCoordinate.fromLngLat([middle.lon, middle.lat], 0);
       metre = origin.meterInMercatorCoordinateUnits();
@@ -124,6 +126,12 @@ export function createSkyLayer() {
       route = new THREE.Group();
       route.add(line, curtain);
       scene.add(route);
+      faint = new THREE.Group();
+      for (const other of others) {
+        const bend = new THREE.CatmullRomCurve3(other.map(position), false, 'centripetal');
+        faint.add(new THREE.Mesh(new THREE.TubeGeometry(bend, other.length * 3, look.line * 0.6, 5), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42 })));
+      }
+      scene.add(faint);
       map?.triggerRepaint();
     },
     setClouds(path) {

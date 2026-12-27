@@ -4,14 +4,16 @@ import { AIRCRAFT, WING_DROP, WING_RISE } from '../data/aircraft.js';
 import { cloudAt } from '../lib/clouds.js';
 import { cloudDeck } from '../lib/cloudTexture.js';
 import { daylight } from '../lib/flight.js';
-import { wrap180 } from '../lib/geo.js';
+import { clamp, wrap180 } from '../lib/geo.js';
 import { createLighting, createStyle } from '../lib/mapStyle.js';
 import { rowPosition } from '../lib/seats.js';
+import { watchVisible } from '../lib/visible.js';
 
 const LOOK_DOWN = 16;
 const FIELD = 52;
 const SHAPE = 0.72; // width over height of the pane
 const rad = (d) => (d * Math.PI) / 180;
+const EDGE = 8; // keeps the sun at the rim of the pane when you would have to lean in to see it
 const spread = Math.tan(rad(FIELD / 2));
 
 // Where a direction lands on the pane, in percent, for an eye looking straight out and slightly down.
@@ -39,7 +41,7 @@ function wingOutline(aircraft, row, side) {
   return { surface: join([rootFront, tipFront, tipBack, rootBack]), slat: join(lines[0]), flap: join(lines[1]), tip: join([tipFront, tall, tipBack]) };
 }
 
-export function WindowView({ side, flight, clock, clouds, seat, aircraftId, best, status }) {
+export function WindowView({ side, flight, clock, clouds, seat, aircraftId, best, status, big, onToggle }) {
   const box = useRef(null);
   const glow = useRef(null);
   const wash = useRef(null);
@@ -48,56 +50,67 @@ export function WindowView({ side, flight, clock, clouds, seat, aircraftId, best
   const shadeId = useId();
   const cloudsNow = useRef(clouds);
   cloudsNow.current = clouds;
+  const flightNow = useRef(flight);
+  flightNow.current = flight;
+  const redraw = useRef(null);
 
   useEffect(() => {
     const map = new maplibregl.Map({
       container: box.current,
       style: createStyle(1),
-      center: [flight.points[0].lon, flight.points[0].lat],
+      center: [flightNow.current.points[0].lon, flightNow.current.points[0].lat],
       zoom: 9,
       maxPitch: 85,
       interactive: false,
       attributionControl: false,
-      pixelRatio: Math.min(window.devicePixelRatio, 1.5),
+      pixelRatio: Math.min(window.devicePixelRatio, window.innerWidth > 860 ? 1.5 : 1.25),
       centerClampedToGround: false,
     });
     let relight = null;
-    let drawn = -1;
+    let turn = 0;
+    const visible = watchVisible(box.current);
     deck.current.style.backgroundImage = `url(${cloudDeck()})`;
-    const place = (min) => {
-      const s = flight.at(min);
+    const place = (min, playing) => {
+      turn += 1;
+      // While playing, the two windows take turns so a phone draws one of them per frame.
+      if (!visible.now || (playing && turn % 2 === (side === 'left' ? 0 : 1))) return;
+      const s = flightNow.current.at(min);
       const facing = s.heading + (side === 'left' ? -90 : 90);
-      if (relight && Math.abs(min - drawn) > 0.02) {
-        drawn = min;
+      if (relight) {
         relight(s.sun.altitude);
         map.jumpTo(map.calculateCameraOptionsFromCameraLngLatAltRotation([s.lon, s.lat], s.km * 1000 + 450, facing, 90 - LOOK_DOWN));
       }
       const across = rad(wrap180(s.sun.azimuth - facing));
       const height = rad(s.sun.altitude);
       const spot = s.sun.up ? toPane(Math.sin(across) * Math.cos(height), Math.cos(across) * Math.cos(height), Math.sin(height)) : null;
-      glow.current.style.opacity = spot ? 1 : 0;
-      if (spot) { glow.current.style.left = `${spot[0]}%`; glow.current.style.top = `${spot[1]}%`; }
+      const shining = s.sun.side === side && s.sun.strength > 0.1;
+      glow.current.style.opacity = shining ? 1 : 0;
+      glow.current.style.left = `${spot ? clamp(spot[0], EDGE, 100 - EDGE) : across > 0 ? 100 - EDGE : EDGE}%`;
+      glow.current.style.top = `${spot ? clamp(spot[1], EDGE, 100) : EDGE}%`;
       wash.current.style.opacity = s.sun.side === side ? s.sun.strength * 0.75 : 0;
 
       const cover = cloudAt(cloudsNow.current, min);
       const below = Math.max(s.km > 2.4 ? cover.low : 0, s.km > 6 ? cover.mid * 0.9 : 0);
       const inside = (s.km <= 2.4 ? cover.low : 0) * 0.5;
-      const light = 0.25 + 0.75 * daylight(s.sun.altitude);
+      const light = 0.14 + 0.86 * daylight(s.sun.altitude);
       deck.current.style.opacity = Math.min(0.96, below * 1.05);
       box.current.parentElement.style.setProperty('--light', light);
       deck.current.style.backgroundPosition = `${(side === 'left' ? -1 : 1) * min * 42}px 0px`;
       veil.current.style.opacity = Math.max(inside, cover.high * 0.18) * light;
     };
-    map.on('load', () => { relight = createLighting(map); drawn = -1; place(clock.min); });
+    map.on('load', () => { relight = createLighting(map); place(clock.min); });
+    redraw.current = visible.onShow = () => place(clock.min);
     const stop = clock.subscribe(place);
-    return () => { stop(); map.remove(); };
-  }, [flight, side, clock]);
+    return () => { stop(); visible.stop(); redraw.current = null; map.remove(); };
+  }, [side, clock]);
+
+  useEffect(() => { redraw.current?.(); }, [flight, clouds]);
 
   const wing = seat && wingOutline(AIRCRAFT[aircraftId], seat.row, side);
 
   return (
-    <figure className={`porthole ${side} ${best ? 'best' : ''}`}>
-      <div className="frame">
+    <figure className={`porthole ${side} ${best ? 'best' : ''} ${big ? 'big' : ''}`}>
+      <button type="button" className="frame" onClick={onToggle} aria-expanded={big} aria-label={`${big ? 'Shrink' : 'Enlarge'} the ${side} window view`}>
         <div className="pane">
           <div ref={box} className="pane-map" />
           <div className="deck-clip"><div ref={deck} className="deck" /></div>
@@ -114,7 +127,7 @@ export function WindowView({ side, flight, clock, clouds, seat, aircraftId, best
           <div ref={glow} className="sun" />
           <div ref={wash} className="wash" />
         </div>
-      </div>
+      </button>
       <figcaption><b>{side === 'left' ? 'Left' : 'Right'}</b><span>{status}</span></figcaption>
     </figure>
   );
