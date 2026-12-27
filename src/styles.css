@@ -77,9 +77,9 @@ summary { cursor: pointer; font-size: 16px; font-weight: 700; padding: 4px 0; }
 .pane::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 5px 16px #04182c8c, inset 0 0 3px #04182c80; }
 .pane-map { position: absolute; inset: 0; }
 .deck-clip { position: absolute; inset: 24% 0 0; overflow: hidden; perspective: 210px; perspective-origin: 50% 0; mask-image: linear-gradient(transparent, #000 16%); }
-.deck { position: absolute; inset: 0 -260% -20%; background-size: 420px; transform: rotateX(74deg); transform-origin: 50% 0; height: 420%; opacity: 0; }
+.deck { position: absolute; inset: 0 -260% -20%; background-size: 420px; transform: rotateX(74deg); transform-origin: 50% 0; height: 420%; opacity: 0; filter: brightness(var(--light, 1)); }
 .veil { position: absolute; inset: 0; background: #e8eef4; opacity: 0; }
-.wing { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wing { position: absolute; inset: 0; width: 100%; height: 100%; filter: brightness(var(--light, 1)); }
 .wing polyline { fill: none; stroke: #7f92a3; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .wing-tip { fill: var(--blue); }
 .sun { position: absolute; width: 0; height: 0; transition: opacity 0.4s; }

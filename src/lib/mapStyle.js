@@ -32,6 +32,7 @@ export function createLighting(map) {
     const sky = skyColours(altitude);
     map.setPaintProperty('day', 'raster-brightness-max', mix(0.3, 1, light));
     map.setPaintProperty('night', 'raster-opacity', 0.8 * (1 - light));
+    map.getContainer().style.background = sky.low;
     map.setSky({ 'sky-color': sky.top, 'horizon-color': sky.low, 'fog-color': sky.low, 'sky-horizon-blend': 0.7, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.75 });
   };
 }

@@ -99,7 +99,7 @@ function Ride({ picked, date, flight, rating, clouds, cloudsFailed, priority, se
       </section>
 
       <footer>
-        <p>Path flown by {tracks[picked.route].callsign} on {longDate(tracks[picked.route].capturedOn)}, recorded by <a href="https://opensky-network.org">OpenSky Network</a>. Your flight may be routed differently. Timetable for 28 Dec 2026 from <a href="https://www.ixigo.com/flight-schedule">ixigo</a>, so times can differ on other dates. Cloud forecast by <a href="https://open-meteo.com">Open-Meteo</a>. Imagery from Esri, Maxar and Earthstar Geographics, night lights from NASA, terrain from Mapzen. Seat positions are typical, so check your airline’s seat map.</p>
+        <p>Path flown by {tracks[picked.route].callsign} on {longDate(tracks[picked.route].capturedOn)}, {tracks[picked.route].landingFrom && `with the final approach from ${tracks[picked.route].landingFrom}, `}recorded by <a href="https://opensky-network.org">OpenSky Network</a>. Your flight may be routed differently. Timetable for 28 Dec 2026 from <a href="https://www.ixigo.com/flight-schedule">ixigo</a>, so times can differ on other dates. Cloud forecast by <a href="https://open-meteo.com">Open-Meteo</a>. Imagery from Esri, Maxar and Earthstar Geographics, night lights from NASA, terrain from Mapzen. Seat positions are typical, so check your airline’s seat map.</p>
       </footer>
     </>
   );

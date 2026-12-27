@@ -69,11 +69,13 @@ for (const [route, { main, arrival }] of Object.entries(sources)) {
   const destination = AIRPORTS[route.slice(4)];
   const flown = load(main);
   let points = fromTakeoff(flown.points, AIRPORTS[route.slice(0, 3)]);
-  if (distanceKm(points.at(-1), destination) > 25 && arrival) points = spliceArrival(points, load(arrival).points);
+  const landing = arrival && distanceKm(points.at(-1), destination) > 25 ? load(arrival) : null;
+  if (landing) points = spliceArrival(points, landing.points);
   points = thin(densify(finishAt(points, destination)));
   const start = points[0].min;
   tracks[route] = {
     callsign: flown.callsign,
+    landingFrom: landing?.callsign,
     capturedOn,
     points: points.map((p) => [+p.lon.toFixed(4), +p.lat.toFixed(4), +p.km.toFixed(2), +(p.min - start).toFixed(1)]),
   };

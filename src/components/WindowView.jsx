@@ -84,7 +84,7 @@ export function WindowView({ side, flight, clock, clouds, seat, aircraftId, best
       const inside = (s.km <= 2.4 ? cover.low : 0) * 0.5;
       const light = 0.25 + 0.75 * daylight(s.sun.altitude);
       deck.current.style.opacity = Math.min(0.96, below * 1.05);
-      deck.current.style.filter = `brightness(${light})`;
+      box.current.parentElement.style.setProperty('--light', light);
       deck.current.style.backgroundPosition = `${(side === 'left' ? -1 : 1) * min * 42}px 0px`;
       veil.current.style.opacity = Math.max(inside, cover.high * 0.18) * light;
     };
