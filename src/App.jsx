@@ -85,7 +85,7 @@ function Ride({ picked, date, flight, rating, clouds, cloudsFailed, priority, se
         <SkyBodies {...{ flight, clock, look }} />
         <header>
           <Logo onClick={onLeave} />
-          <p className="which"><b>{picked.number.replace(/^(..)/, '$1 ')}</b> {from} to {to}, {longDate(date)}, {light === 'booked' ? picked.departs : `if it left at ${presets[light]}`}</p>
+          <p className="which"><b>{picked.number.replace(/^(..)/, '$1 ')}</b> {from} to {to}, {light === 'booked' ? `${longDate(date)}, ${picked.departs}` : `if it left at ${presets[light]}`}</p>
           <button type="button" className="change" onClick={onLeave}>Change<span> flight</span></button>
         </header>
         <div className="verdict" aria-live="polite">

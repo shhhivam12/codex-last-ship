@@ -172,7 +172,7 @@ export function createSkyLayer() {
       sunLight.position.copy(plane.position).add(new THREE.Vector3(Math.sin(a) * reach, Math.cos(a) * reach, h * reach));
       const light = daylight(altitude);
       sunLight.intensity = 0.4 + 2.6 * light;
-      ambient.intensity = 0.7 + 1.1 * light;
+      ambient.intensity = 1.2 + 0.6 * light;
     },
   };
 }
